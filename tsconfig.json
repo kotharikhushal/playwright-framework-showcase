@@ -1,0 +1,20 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "resolveJsonModule": true,
+    "paths": {
+      "@fixtures/*": ["./lib/fixtures/*"],
+      "@helpers/*": ["./lib/helpers/*"],
+      "@factory/*": ["./lib/datafactory/*"],
+      "@pages/*": ["./lib/pages/*"],
+      "@utils/*": ["./framework/utils/*"]
+    }
+  },
+  "include": ["lib", "framework", "tests", "playwright.config.ts"]
+}

@@ -1,0 +1,82 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  static:
+    name: Lint, typecheck, secret scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version-file: .nvmrc, cache: npm }
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  api:
+    name: API tests (local mock)
+    needs: static
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version-file: .nvmrc, cache: npm }
+      - run: npm ci
+      - name: Start mock API
+        run: node mock-api/server.js &
+      - run: npx wait-on http-get://localhost:3001/ping
+      - run: npm run test:api
+        env:
+          API_BASE_URL: http://localhost:3001
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: api-report, path: playwright-report, retention-days: 14 }
+
+  smoke:
+    name: Smoke gate (UI, public demo site)
+    needs: api
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version-file: .nvmrc, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e -- --grep @Smoke
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: smoke-report, path: playwright-report, retention-days: 14 }
+
+  regression:
+    name: Regression (shard ${{ matrix.shard }}/3)
+    needs: smoke
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version-file: .nvmrc, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: node mock-api/server.js &
+      - run: npx wait-on http-get://localhost:3001/ping
+      - run: npx playwright test --shard=${{ matrix.shard }}/3
+        env:
+          API_BASE_URL: http://localhost:3001
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: regression-report-${{ matrix.shard }}
+          path: playwright-report
+          retention-days: 14
