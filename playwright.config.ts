@@ -17,6 +17,8 @@ export default defineConfig({
     ['html', { open: 'never' }],
     ['./framework/reporters/ai-triage.reporter.ts'],
     ...(process.env.CI ? ([['github']] as const) : []),
+    // Sharded CI jobs write a blob report; a later job merges the shards into one HTML report.
+    ...(process.env.PW_BLOB ? ([['blob']] as const) : []),
   ],
   use: {
     trace: 'retain-on-failure',

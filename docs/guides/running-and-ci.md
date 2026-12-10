@@ -21,3 +21,7 @@ npm run test:e2e        # uses the public demo shop
 ## Notes
 
 - The public demo sites are shared and can be slow or reset. The API tests run against the mock in CI for that reason; point `API_BASE_URL` at the public restful-booker service to check the real thing.
+
+## Merged report and publishing
+
+Each regression shard writes a blob report (`PW_BLOB=1`). The `report` job merges the three into one HTML report and uploads it as the `test-report` artifact. To publish it on GitHub Pages: enable Pages with the "GitHub Actions" source (needs a public repository on the free plan) and set the repository variable `PUBLISH_REPORT` to `true`. Without that variable the publish job is skipped.
