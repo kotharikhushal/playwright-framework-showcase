@@ -17,22 +17,36 @@ const headers = key
 
 const out = (line) => process.stdout.write(`${line}\n`);
 
-try {
-  const response = await fetch(`${base}/api/tags`, { headers, signal: AbortSignal.timeout(15000) });
-  out(`GET /api/tags -> ${response.status}`);
-  const text = await response.text();
-  if (!response.ok) {
-    out(text.slice(0, 300));
-    process.exit(1);
+const probes = [
+  ['ollama  (AI_API_STYLE=ollama)', '/api/tags', (j) => (j.models ?? []).map((m) => m.name)],
+  ['openai  (AI_API_STYLE=openai)', '/v1/models', (j) => (j.data ?? []).map((m) => m.id)],
+];
+
+let worked = false;
+for (const [label, path, pick] of probes) {
+  try {
+    const response = await fetch(`${base}${path}`, { headers, signal: AbortSignal.timeout(15000) });
+    const text = await response.text();
+    out(`${label}: GET ${path} -> ${response.status}`);
+    if (!response.ok) {
+      out(`  ${text.slice(0, 160).replace(/\s+/g, ' ')}`);
+      continue;
+    }
+    const names = pick(JSON.parse(text));
+    out(`  models: ${names.join(', ') || '(none)'}`);
+    out(
+      names.includes(model)
+        ? `  OK: "${model}" is available.`
+        : `  "${model}" not listed: set AI_MODEL to a name above.`,
+    );
+    worked = true;
+  } catch (error) {
+    out(`${label}: ${error.message}`);
   }
-  const names = (JSON.parse(text).models ?? []).map((m) => m.name);
-  out(`Models on the server:\n  ${names.join('\n  ') || '(none)'}`);
-  out(
-    names.includes(model)
-      ? `OK: "${model}" is available.`
-      : `NOT FOUND: "${model}". Set AI_MODEL to one of the names above.`,
-  );
-} catch (error) {
-  out(`Could not reach ${base}: ${error.message}`);
-  process.exit(1);
 }
+out(
+  worked
+    ? 'Use the style that returned 200 as AI_API_STYLE.'
+    : 'Neither style answered: check the URL and key.',
+);
+process.exit(worked ? 0 : 1);

@@ -1,18 +1,24 @@
 import { logger } from '../../lib/helpers/logger';
 import { MockProvider } from './providers/mock.provider';
+import { OpenAiCompatibleProvider } from './providers/openai.provider';
 import { OllamaProvider } from './providers/ollama.provider';
 import { FailureInput, TriageProvider, TriageResult } from './types';
 
 /** Chooses a provider from the environment. The mock is the default. */
 export function providerFromEnv(env: NodeJS.ProcessEnv = process.env): TriageProvider {
   if ((env.AI_TRIAGE_PROVIDER ?? 'mock') === 'ollama' && env.AI_BASE_URL) {
-    return new OllamaProvider({
+    const options = {
       baseUrl: env.AI_BASE_URL,
       model: env.AI_MODEL ?? 'gemma4:12b',
       apiKey: env.AI_API_KEY,
       authHeader: env.AI_AUTH_HEADER,
       authScheme: env.AI_AUTH_SCHEME,
-    });
+    };
+    // AI_API_STYLE: "ollama" (native /api/chat, default) or "openai" (/v1/chat/completions,
+    // what most AI gateways with virtual keys expose).
+    return env.AI_API_STYLE === 'openai'
+      ? new OpenAiCompatibleProvider(options)
+      : new OllamaProvider(options);
   }
   return new MockProvider();
 }

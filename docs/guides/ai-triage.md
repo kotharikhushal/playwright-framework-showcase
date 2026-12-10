@@ -44,3 +44,5 @@ npm run demo:triage
 ## First check
 
 Run `npm run ai:check` before the first real run. It calls `/api/tags` with your key, lists the models on the server and says whether `AI_MODEL` exists. A 404 from `/api/chat` usually means the model tag is wrong.
+
+`AI_API_STYLE=openai` switches to `/v1/chat/completions`, which most AI gateways with virtual keys expose. `ai:check` tries both and tells you which one answers.

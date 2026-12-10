@@ -19,7 +19,7 @@ export type OllamaOptions = {
   timeoutMs?: number;
 };
 
-const SYSTEM_PROMPT = `You triage failed automated tests. Classify each failure as one of: ${CATEGORIES.join(', ')}.
+export const SYSTEM_PROMPT = `You triage failed automated tests. Classify each failure as one of: ${CATEGORIES.join(', ')}.
 - product-bug: the system under test behaved differently from its specification.
 - test-bug: the test or its locators/data are wrong.
 - environment: network, service or infrastructure was not available.
