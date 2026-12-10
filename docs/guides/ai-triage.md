@@ -40,3 +40,7 @@ npm run demo:triage
 - Failure text can contain secrets. Never send anything that has not passed through `redact()`.
 - A small model can be confidently wrong. The table says "suggestions only", and `confidence` is shown.
 - Use a self-hosted model for work data. Never send real company failures to a public service.
+
+## First check
+
+Run `npm run ai:check` before the first real run. It calls `/api/tags` with your key, lists the models on the server and says whether `AI_MODEL` exists. A 404 from `/api/chat` usually means the model tag is wrong.

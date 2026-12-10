@@ -1,3 +1,4 @@
+import { redact } from '../redact';
 import { z } from 'zod';
 import {
   CATEGORIES,
@@ -59,7 +60,10 @@ export class OllamaProvider implements TriageProvider {
         ],
       }),
     });
-    if (!response.ok) throw new Error(`Model server answered ${response.status}`);
+    if (!response.ok) {
+      const detail = redact(await response.text().catch(() => ''), 200);
+      throw new Error(`Model server answered ${response.status}${detail ? `: ${detail}` : ''}`);
+    }
 
     const data = (await response.json()) as { message?: { content?: string } };
     return triageResultSchema.parse(JSON.parse(data.message?.content ?? '{}'));
