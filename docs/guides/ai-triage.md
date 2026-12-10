@@ -24,7 +24,7 @@ The model's answer is requested as JSON that matches a schema and is validated w
 ```bash
 export AI_TRIAGE_PROVIDER=ollama
 export AI_BASE_URL=https://your-ollama-host
-export AI_MODEL=gemma3:12b
+export AI_MODEL=gemma4:12b
 export AI_API_KEY=...            # keep it in .env (ignored by git) or a CI secret
 export AI_AUTH_HEADER=Authorization   # the header your proxy reads
 export AI_AUTH_SCHEME=Bearer          # empty to send the key as is

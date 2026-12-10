@@ -8,7 +8,7 @@ export function providerFromEnv(env: NodeJS.ProcessEnv = process.env): TriagePro
   if ((env.AI_TRIAGE_PROVIDER ?? 'mock') === 'ollama' && env.AI_BASE_URL) {
     return new OllamaProvider({
       baseUrl: env.AI_BASE_URL,
-      model: env.AI_MODEL ?? 'gemma3:12b',
+      model: env.AI_MODEL ?? 'gemma4:12b',
       apiKey: env.AI_API_KEY,
       authHeader: env.AI_AUTH_HEADER,
       authScheme: env.AI_AUTH_SCHEME,

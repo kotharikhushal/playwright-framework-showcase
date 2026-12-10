@@ -15,7 +15,7 @@
     "test:api": "playwright test --project=api",
     "test:e2e": "playwright test --project=e2e",
     "test:unit": "playwright test --project=unit",
-    "demo:triage": "TRIAGE_DEMO=1 playwright test --project=triage-demo --retries 0",
+    "demo:triage": "cross-env TRIAGE_DEMO=1 playwright test --project=triage-demo --retries 0",
     "test:smoke": "playwright test --grep @Smoke",
     "test": "playwright test",
     "report": "playwright show-report"
@@ -25,6 +25,7 @@
     "@faker-js/faker": "^10.6.0",
     "@playwright/test": "^1.65.2",
     "@types/node": "^26.6.12",
+    "cross-env": "^10.1.0",
     "dotenv": "^18.0.10",
     "eslint": "^10.16.0",
     "prettier": "^3.10.2",
