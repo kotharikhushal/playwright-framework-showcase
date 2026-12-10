@@ -8,7 +8,7 @@ import { buildBooking } from '@factory/booking.factory';
 test.describe(
   'Booking API',
   {
-    annotation: { type: 'Octane_Suite', description: 'API regression' },
+    annotation: { type: 'Suite', description: 'API regression' },
     tag: ['@RegressionTest', '@APIBooking'],
   },
   () => {

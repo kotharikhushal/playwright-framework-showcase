@@ -6,7 +6,7 @@ import { softAssert } from '@utils/assertions.util';
 test.describe(
   'Shop UI',
   {
-    annotation: { type: 'Octane_Suite', description: 'UI regression' },
+    annotation: { type: 'Suite', description: 'UI regression' },
     tag: ['@RegressionTest', '@UIShop'],
   },
   () => {
