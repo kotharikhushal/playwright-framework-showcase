@@ -15,6 +15,7 @@ export default defineConfig({
   reporter: [
     ['list'],
     ['html', { open: 'never' }],
+    ['./framework/reporters/ai-triage.reporter.ts'],
     ...(process.env.CI ? ([['github']] as const) : []),
   ],
   use: {
@@ -22,6 +23,10 @@ export default defineConfig({
     screenshot: 'only-on-failure',
   },
   projects: [
+    {
+      name: 'unit',
+      testMatch: /.*\.unit\.spec\.ts/,
+    },
     {
       name: 'api',
       testMatch: /.*\.api\.spec\.ts/,
@@ -32,5 +37,15 @@ export default defineConfig({
       testMatch: /.*\.e2e\.spec\.ts/,
       use: { ...devices['Desktop Chrome'], baseURL: uiBaseURL },
     },
+    // Deliberate failures that show the triage report. Off unless TRIAGE_DEMO=1.
+    ...(process.env.TRIAGE_DEMO
+      ? [
+          {
+            name: 'triage-demo',
+            testMatch: /.*\.demo\.spec\.ts/,
+            use: { ...devices['Desktop Chrome'] },
+          },
+        ]
+      : []),
   ],
 });

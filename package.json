@@ -14,6 +14,8 @@
     "format": "prettier --write .",
     "test:api": "playwright test --project=api",
     "test:e2e": "playwright test --project=e2e",
+    "test:unit": "playwright test --project=unit",
+    "demo:triage": "TRIAGE_DEMO=1 playwright test --project=triage-demo --retries 0",
     "test:smoke": "playwright test --grep @Smoke",
     "test": "playwright test",
     "report": "playwright show-report"
