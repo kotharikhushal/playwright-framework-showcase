@@ -13,3 +13,11 @@
 
 - A fixed `waitForTimeout` hides a race. Poll with `assertPoll` instead.
 - Do not share a tag constant between tests; a shared constant stops anyone changing one test's tags.
+
+## Patterns added in session 2
+
+- **Search and eventual consistency.** The mock's search index lags writes by `MOCK_INDEX_LAG_MS` (300 ms by default). Poll with `assertPoll`; never sleep. See `tests/api/booking-search.api.spec.ts`.
+- **Data-driven cases in parallel.** Independent reads run together with `Promise.all`; the case list lives in `lib/helpers/spec.helper.ts` under a `//#region` named after the story.
+- **Contract check.** `lib/contracts/booking.contract.ts` holds a zod schema; `contractProblems()` returns readable problems so a failure says which field changed.
+- **Known defect.** Keep the assertion on the correct behaviour, add a `BUG` annotation and `@KnownBug`, and call `test.fail(condition, reason)` so CI stays green until the fix and then reports an unexpected pass. See "Negative price is rejected" (the mock accepts negative prices on purpose, BUG-1).
+- **Parallel safety.** Each test creates its own `PW`-prefixed guest and searches only for that guest, so four workers (and `--repeat-each`) never collide.

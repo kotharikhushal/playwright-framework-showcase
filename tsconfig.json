@@ -12,6 +12,7 @@
       "@fixtures/*": ["./lib/fixtures/*"],
       "@helpers/*": ["./lib/helpers/*"],
       "@factory/*": ["./lib/datafactory/*"],
+      "@contracts/*": ["./lib/contracts/*"],
       "@pages/*": ["./lib/pages/*"],
       "@utils/*": ["./framework/utils/*"]
     }

@@ -5,6 +5,9 @@ const http = require('http');
 const PORT = process.env.MOCK_PORT || 3001;
 const TOKEN = 'mock-token-abc123';
 const bookings = new Map();
+// The search index trails writes by a short lag, like many real systems, so tests must poll.
+const INDEX_LAG_MS = Number(process.env.MOCK_INDEX_LAG_MS ?? 300);
+const indexedAt = new Map();
 let nextId = 1;
 
 function send(res, status, body, type = 'application/json') {
@@ -49,8 +52,23 @@ const server = http.createServer(async (req, res) => {
       return send(res, 500, 'Internal Server Error', 'text/plain');
     }
     const bookingid = nextId++;
+    // Known defect, kept on purpose so the showcase can demonstrate the BUG pattern:
+    // a negative price should be rejected with 400 but is accepted.
     bookings.set(bookingid, body);
+    indexedAt.set(bookingid, Date.now() + INDEX_LAG_MS);
     return send(res, 200, { bookingid, booking: body });
+  }
+
+  if (req.method === 'GET' && url.pathname === '/booking') {
+    const q = url.searchParams;
+    const ids = [...bookings.entries()]
+      .filter(([id, b]) => Date.now() >= (indexedAt.get(id) ?? 0))
+      .filter(([, b]) => !q.get('firstname') || b.firstname === q.get('firstname'))
+      .filter(([, b]) => !q.get('lastname') || b.lastname === q.get('lastname'))
+      .filter(([, b]) => !q.get('checkin') || b.bookingdates.checkin >= q.get('checkin'))
+      .filter(([, b]) => !q.get('checkout') || b.bookingdates.checkout <= q.get('checkout'))
+      .map(([id]) => ({ bookingid: id }));
+    return send(res, 200, ids);
   }
 
   if (match) {
@@ -60,7 +78,7 @@ const server = http.createServer(async (req, res) => {
         ? send(res, 200, bookings.get(id))
         : send(res, 404, 'Not Found', 'text/plain');
     }
-    if (req.method === 'PUT' || req.method === 'DELETE') {
+    if (req.method === 'PUT' || req.method === 'PATCH' || req.method === 'DELETE') {
       if (!authorised(req)) return send(res, 403, 'Forbidden', 'text/plain');
       if (!bookings.has(id)) return send(res, 405, 'Method Not Allowed', 'text/plain');
       if (req.method === 'DELETE') {
@@ -68,8 +86,9 @@ const server = http.createServer(async (req, res) => {
         return send(res, 201, 'Created', 'text/plain');
       }
       const body = await readBody(req);
-      bookings.set(id, body);
-      return send(res, 200, body);
+      const next = req.method === 'PATCH' ? { ...bookings.get(id), ...body } : body;
+      bookings.set(id, next);
+      return send(res, 200, next);
     }
   }
 

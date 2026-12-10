@@ -7,6 +7,13 @@ export interface CreatedBooking {
   booking: BookingPayload;
 }
 
+export type BookingSearch = {
+  firstname?: string;
+  lastname?: string;
+  checkin?: string;
+  checkout?: string;
+};
+
 /**
  * One place for every API call. Each request and response is attached to the test,
  * so a failed report shows exactly what was sent and received.
@@ -77,6 +84,24 @@ export class BookerApi {
     });
     await this.record(`update booking ${id}`, payload, response);
     return response.status();
+  }
+
+  async partialUpdateBooking(id: number, changes: Partial<BookingPayload>): Promise<number> {
+    const response = await this.request.patch(`/booking/${id}`, {
+      data: changes,
+      headers: { Cookie: `token=${this.requireToken()}` },
+    });
+    await this.record(`patch booking ${id}`, changes, response);
+    return response.status();
+  }
+
+  /** Returns the ids of bookings that match the filter. Only the filters you pass are applied. */
+  async searchBookings(filter: BookingSearch): Promise<number[]> {
+    const response = await this.request.get('/booking', { params: filter });
+    const body = (await this.record('search bookings', filter, response)) as {
+      bookingid: number;
+    }[];
+    return body.map((b) => b.bookingid);
   }
 
   async deleteBooking(id: number): Promise<number> {

@@ -1,6 +1,9 @@
 import { test } from '@fixtures/test.fixture';
 import { softAssert, assert } from '@utils/assertions.util';
 import { buildBooking } from '@factory/booking.factory';
+import { bookingContract, contractProblems } from '@contracts/booking.contract';
+
+const isMockApi = () => (process.env.API_BASE_URL ?? '').includes('localhost');
 
 // EPIC 100 - Booking platform
 // FEATURE 110 - Booking management
@@ -104,6 +107,70 @@ test.describe(
         },
       );
     }
+
+    // TEST a partial update changes only the fields that were sent, and the response keeps its contract
+    test(
+      'Partial update keeps the other fields',
+      {
+        annotation: [
+          { type: 'EPIC', description: '100 - Booking platform' },
+          { type: 'FEATURE', description: '110 - Booking management' },
+          { type: 'STORY', description: '115 - Change part of a booking' },
+        ],
+        tag: ['@EP100', '@FT110', '@US115', '@S2'],
+      },
+      async ({ authedApi, testDataManager }) => {
+        const payload = buildBooking();
+        const { bookingid } = await authedApi.createBooking(payload);
+        testDataManager.registerBooking(bookingid);
+
+        await test.step('AC1: only the sent fields change', async () => {
+          const status = await authedApi.partialUpdateBooking(bookingid, { totalprice: 1234 });
+          softAssert(status, `PATCH booking ${bookingid} returns 200`).toBe(200);
+          const read = await authedApi.getBooking(bookingid);
+          softAssert(
+            read.body,
+            `booking ${bookingid} has the new price and the old name`,
+          ).toMatchObject({
+            totalprice: 1234,
+            firstname: payload.firstname,
+            lastname: payload.lastname,
+          });
+        });
+
+        await test.step('AC2: the stored booking honours the response contract', async () => {
+          const read = await authedApi.getBooking(bookingid);
+          softAssert(
+            contractProblems(bookingContract, read.body),
+            `booking ${bookingid} matches the contract`,
+          ).toEqual([]);
+        });
+      },
+    );
+
+    // TEST known defect: the service accepts a negative price. The check stays on the correct
+    // behaviour (400) and test.fail() records that it is expected to fail until the fix ships,
+    // so CI stays green but the day the bug is fixed the test reports "unexpected pass".
+    test(
+      'Negative price is rejected',
+      {
+        annotation: [
+          { type: 'EPIC', description: '100 - Booking platform' },
+          { type: 'FEATURE', description: '110 - Booking management' },
+          { type: 'STORY', description: '116 - Validate a booking' },
+          { type: 'BUG', description: 'BUG-1 - Negative totalprice is accepted (mock only)' },
+        ],
+        tag: ['@EP100', '@FT110', '@US116', '@S2', '@KnownBug'],
+      },
+      async ({ testDataManager, request }) => {
+        test.fail(isMockApi(), 'BUG-1: the mock accepts a negative totalprice');
+        const response = await request.post('/booking', { data: buildBooking({ totalprice: -1 }) });
+        if (response.ok()) {
+          testDataManager.registerBooking((await response.json()).bookingid);
+        }
+        softAssert(response.status(), 'a negative totalprice is rejected with 400').toBe(400);
+      },
+    );
 
     // TEST a booking cannot be removed without signing in
     test(
